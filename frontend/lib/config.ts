@@ -1,4 +1,11 @@
+const provider = process.env.NEXT_PUBLIC_GEO_CAPTCHA_PROVIDER;
+
 export const CONFIG = {
+  geoCaptcha: {
+    provider: provider === 'mapillary' || provider === 'google' ? provider : 'off',
+    key: process.env.GEO_CAPTCHA_PUBLIC_KEY || '',
+    radiusKm: 2500,
+  } as const,
   api: {
     // Базовый URL для браузерного SDK-клиента (lib/api-client.ts).
     // По умолчанию пустой => запросы идут same-origin ("/api/..."), поэтому

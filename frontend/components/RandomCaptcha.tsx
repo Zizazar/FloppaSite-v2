@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { lazy, startTransition, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import Image from "next/image";
 import { X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import { CONFIG } from "@/lib/config";
 import DoomCaptcha from "./DoomCaptcha";
 
 interface CaptchaProps {
@@ -21,6 +22,13 @@ interface CaptchaType {
 const captchas: [CaptchaType, ...CaptchaType[]] = [
   { name: "DOOM", logo: "/doom/logo.png", component: DoomCaptcha },
 ];
+if (CONFIG.geoCaptcha.provider !== "off" && CONFIG.geoCaptcha.key) {
+  captchas.push({
+    name: "Угадай место",
+    logo: "/geo-captcha/logo.svg",
+    component: lazy(() => import("./geo-captcha/GeoCaptcha")),
+  });
+}
 
 const start = 3;
 const finish = 21;
@@ -38,17 +46,22 @@ export default function RandomCaptcha(props: CaptchaProps) {
   const [playing, setPlaying] = useState(false);
   const reduceMotion = useReducedMotion();
   const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const winner = reel[finish];
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current;
+    if (element && document.activeElement instanceof HTMLElement) opener.current = document.activeElement;
     element?.showModal();
     return () => element?.close();
-  }, []);
+  }, [playing]);
+
+  useEffect(() => () => opener.current?.focus({ preventScroll: true }), []);
 
   useEffect(() => {
     if (!landed && !reduceMotion) return;
-    const timer = window.setTimeout(() => setPlaying(true), 650);
+    // Пока загружается выбранная игра, рулетку всё ещё можно закрыть.
+    const timer = window.setTimeout(() => startTransition(() => setPlaying(true)), 650);
     return () => window.clearTimeout(timer);
   }, [landed, reduceMotion]);
 

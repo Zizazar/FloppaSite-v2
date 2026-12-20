@@ -139,6 +139,7 @@ export const useChangePassword = () =>
 export const useUploadSkin = () => {
   const qc = useQueryClient();
   return useMutation({
+    retry: false, // Одна победа в капче — один запрос загрузки.
     mutationFn: async (file: Blob | File) => {
       const { data } = await uploadSkin({ body: { file }, throwOnError: true });
       return data;

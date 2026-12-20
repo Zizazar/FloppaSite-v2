@@ -25,7 +25,9 @@ export default function SkinTab({ user, onSkinUpdated }: SkinTabProps) {
   const [isImporting, setIsImporting] = useState(false);
   const [showCaptcha, setShowCaptcha] = useState(false);
 
-  const { mutateAsync: uploadSkinMut, isPending: isSavingSkin } = useUploadSkin();
+  const { mutateAsync: uploadSkinMut } = useUploadSkin();
+  const [isSavingSkin, setSavingSkin] = useState(false);
+  const captchaActive = useRef(false);
 
   const handleSkinFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -47,7 +49,8 @@ export default function SkinTab({ user, onSkinUpdated }: SkinTabProps) {
   // Клик по «Установить скин» не загружает скин сразу, а сначала показывает
   // случайную капчу. Реальная загрузка выполняется в performUpload после победы.
   const handleSaveSkin = () => {
-    if (!previewSkinUrl) return;
+    if (!previewSkinUrl || isSavingSkin) return;
+    captchaActive.current = true;
     setSkinError("");
     setSkinSuccess(false);
     setShowCaptcha(true);
@@ -55,10 +58,13 @@ export default function SkinTab({ user, onSkinUpdated }: SkinTabProps) {
 
   const performUpload = async () => {
     if (!previewSkinUrl) return;
+    setSavingSkin(true);
     setSkinError("");
     setSkinSuccess(false);
     try {
-      const blob = await (await fetch(previewSkinUrl)).blob();
+      const response = await fetch(previewSkinUrl);
+      if (!response.ok) throw new Error("Не удалось получить скин");
+      const blob = await response.blob();
       await uploadSkinMut(blob);
       setSkinUrl(previewSkinUrl);
       setPreviewSkinUrl(null);
@@ -67,10 +73,14 @@ export default function SkinTab({ user, onSkinUpdated }: SkinTabProps) {
       setTimeout(() => setSkinSuccess(false), 3000);
     } catch (e) {
       setSkinError(getFastApiError(e));
+    } finally {
+      setSavingSkin(false);
     }
   };
 
   const handleCaptchaSolved = () => {
+    if (!captchaActive.current) return;
+    captchaActive.current = false;
     setShowCaptcha(false);
     void performUpload();
   };
@@ -130,6 +140,7 @@ export default function SkinTab({ user, onSkinUpdated }: SkinTabProps) {
             />
             <button
               onClick={() => fileInputRef.current?.click()}
+              disabled={isSavingSkin}
               className="flex items-center justify-center gap-2 w-full px-4 py-3.5 bg-zinc-800 hover:bg-zinc-700 text-white rounded-xl text-sm font-bold transition-colors border border-zinc-700 active:scale-95"
             >
               <Upload className="w-5 h-5" /> Выбрать PNG файл
@@ -163,7 +174,7 @@ export default function SkinTab({ user, onSkinUpdated }: SkinTabProps) {
               />
               <button
                 onClick={handleImportMojang}
-                disabled={isImporting || !mojangNickname}
+                disabled={isSavingSkin || isImporting || !mojangNickname}
                 className="flex items-center justify-center px-6 py-3 bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 text-white rounded-xl text-sm font-bold transition-colors border border-zinc-700 active:scale-95 whitespace-nowrap"
               >
                 {isImporting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Импорт'}
@@ -176,7 +187,10 @@ export default function SkinTab({ user, onSkinUpdated }: SkinTabProps) {
       {showCaptcha && (
         <RandomCaptcha
           onSolved={handleCaptchaSolved}
-          onClose={() => setShowCaptcha(false)}
+          onClose={() => {
+            captchaActive.current = false;
+            setShowCaptcha(false);
+          }}
         />
       )}
     </div>

@@ -2,7 +2,13 @@ import type {NextConfig} from 'next';
 import path from 'path';
 import { CONFIG } from './lib/config';
 
+// В клиентскую сборку подставляем только публичный ключ выбранного сервиса.
+const provider = process.env.NEXT_PUBLIC_GEO_CAPTCHA_PROVIDER;
+const geoKey = provider === 'mapillary' ? process.env.NEXT_PUBLIC_MAPILLARY_CLIENT_TOKEN
+  : provider === 'google' ? process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY : '';
+
 const nextConfig: NextConfig = {
+  env: { GEO_CAPTCHA_PUBLIC_KEY: geoKey?.trim() || '' },
   reactStrictMode: true,
   // Фиксируем корень трейсинга на папке фронта, иначе при наличии lockfile выше
   // по дереву Next кладёт standalone-вывод (server.js) во вложенные подпапки.
