@@ -21,6 +21,11 @@ interface CaptchaType {
 // Для новой капчи добавьте её окно с обработчиками onSolved и onClose.
 const captchas: [CaptchaType, ...CaptchaType[]] = [
   { name: "DOOM", logo: "/doom/logo.png", component: DoomCaptcha },
+  {
+    name: "Верстак",
+    logo: "/craft/logo.png",
+    component: lazy(() => import("./craft-captcha/CraftCaptcha")),
+  },
 ];
 if (CONFIG.geoCaptcha.provider !== "off" && CONFIG.geoCaptcha.key) {
   captchas.push({
