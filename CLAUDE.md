@@ -31,7 +31,7 @@ npm run openapi   # regenerate client/ from the running backend — backend must
 
 ### Docker
 
-`docker-compose up` at repo root runs frontend (host port 8000) and backend (host port 8001). Note the ports differ from local dev.
+See [Docker setup](README.md). `docker compose up -d --build` starts prod (ports 8000/8001). `docker compose -f docker-compose.dev.yml up --watch` starts dev (ports 3001/8002) with live reload and an isolated SQLite volume.
 
 ## Architecture
 
@@ -55,7 +55,7 @@ On the frontend:
 - Client-side calls use `lib/api-client.ts` (`credentials: 'include'`).
 - Server components must call `setupServerApiClient()` from `lib/api-server.ts`, which forwards the incoming cookies to the backend via a request interceptor.
 - `middleware.ts` redirects `/dashboard` routes to `/login` when the cookie is absent.
-- `next.config.ts` rewrites `/api/*` to the backend (`lib/config.ts` → `NEXT_PUBLIC_API_URL`, default `http://localhost:8000`), so browser requests stay same-origin and the cookie flows.
+- `next.config.ts` rewrites `/api/*` to the backend (`lib/config.ts` → `INTERNAL_API_URL`, default `http://localhost:8000`), so browser requests stay same-origin and the cookie flows.
 
 ### Skins
 

@@ -1,15 +1,38 @@
+name: floppasite-prod
+
 services:
   web:
-    build: ./frontend
+    build:
+      context: ./frontend
+      target: runner
+      args:
+        INTERNAL_API_URL: &internal_api_url http://api:8000
+    environment:
+      INTERNAL_API_URL: *internal_api_url
     ports:
-      - "8000:8000"
-    volumes:
-      - ./frontend:/app
-    command: npm start
+      - "${PROD_WEB_PORT:-8000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
   api:
     build: ./backend
+    environment:
+      DEBUG: "False"
+      JWT_SECRET_KEY: "${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in the root .env file}"
+      DATABASE_URL: "${PROD_DATABASE_URL:-sqlite+aiosqlite:////data/floppasite.db}"
+      UPLOAD_DIR: /data/uploads
     ports:
-      - "8001:8000"
+      - "${PROD_API_PORT:-8001}:8000"
     volumes:
-      - ./backend:/app
-    command: uvicorn main:app --host 0.0.0.0 --port 8000
+      - data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  data:

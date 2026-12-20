@@ -43,16 +43,16 @@ export default function DoomCaptcha({ onSolved, onClose }: DoomCaptchaProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 overflow-auto"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative">
+      <div role="dialog" aria-modal="true" aria-label="DOOM Captcha" className="relative my-auto shadow-xl w-full max-w-[440px] [container-type:inline-size]">
         <button
           onClick={onClose}
           aria-label="Закрыть"
-          className="absolute -top-3 -right-3 z-10 flex items-center justify-center w-9 h-9 rounded-full bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-600 shadow-lg transition-colors active:scale-95"
+          className="absolute top-2 right-2 z-10 flex items-center justify-center size-9 text-white hover:bg-black/10"
         >
           <X className="w-5 h-5" />
         </button>
@@ -60,7 +60,7 @@ export default function DoomCaptcha({ onSolved, onClose }: DoomCaptchaProps) {
           src="/doom/index.html"
           title="DOOM Captcha"
           scrolling="no"
-          className="w-[440px] max-w-[calc(100vw-2rem)] h-[418px] border-0 bg-transparent"
+          className="block w-full h-[calc(62.5cqw+172px)] border-0"
         />
       </div>
     </div>

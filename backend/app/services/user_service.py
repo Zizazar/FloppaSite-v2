@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -22,7 +24,14 @@ async def get_user_by_id(db: AsyncSession, user_id: int, raise_exception: bool =
     return user
 
 async def get_user_by_uuid(db: AsyncSession, uuid: str, raise_exception: bool = True):
-    result = await db.execute(select(User).filter(User.uuid == uuid))
+    try:
+        user_uuid = UUID(uuid)
+    except ValueError:
+        if raise_exception:
+            raise HTTPException(status_code=404, detail="User not found") from None
+        return None
+
+    result = await db.execute(select(User).filter(User.uuid == user_uuid))
     user = result.scalars().first()
     if not user and raise_exception:
         raise HTTPException(status_code=404, detail="User not found")

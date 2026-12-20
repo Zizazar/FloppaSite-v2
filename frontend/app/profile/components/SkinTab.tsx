@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Shirt, Upload, Download, Save, AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import SkinViewer from "@/components/SkinViewer";
-import DoomCaptcha from "@/components/DoomCaptcha";
+import RandomCaptcha from "@/components/RandomCaptcha";
 import type { UserResponse } from "@/client";
 import { useUploadSkin } from "@/hooks/use-api";
 import { getFastApiError } from "@/lib/utils";
@@ -45,7 +45,7 @@ export default function SkinTab({ user, onSkinUpdated }: SkinTabProps) {
   };
 
   // Клик по «Установить скин» не загружает скин сразу, а сначала показывает
-  // DOOM-капчу. Реальная загрузка выполняется в performUpload после победы.
+  // случайную капчу. Реальная загрузка выполняется в performUpload после победы.
   const handleSaveSkin = () => {
     if (!previewSkinUrl) return;
     setSkinError("");
@@ -174,7 +174,7 @@ export default function SkinTab({ user, onSkinUpdated }: SkinTabProps) {
       </div>
 
       {showCaptcha && (
-        <DoomCaptcha
+        <RandomCaptcha
           onSolved={handleCaptchaSolved}
           onClose={() => setShowCaptcha(false)}
         />

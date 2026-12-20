@@ -22,11 +22,13 @@ document.addEventListener("touchstart", (e) => {
 const canvas = document.getElementById("canvas");
 const statusElement = document.getElementById("status");
 const progressElement = document.getElementById("progress");
-const verifyButton = document.getElementById("verify-button");
+const counter = document.querySelector("#counter span");
+const play = document.getElementById("play");
 const captchaContainer = document.querySelector(".captcha-container");
 const refreshButton = document.getElementById("refresh-button");
 
 let enemiesKilled = 0;
+let previewFrames = 8;
 
 
 function restartGame() {
@@ -41,22 +43,7 @@ function restartGame() {
 }
 
 function updateVerifyButton() {
-    const verifySpan = verifyButton.querySelector("span");
-    verifySpan.textContent = `${enemiesKilled}/3`;
-    verifyButton.setAttribute(
-        "aria-label",
-        `Verify, ${enemiesKilled} out of 3 monsters killed`,
-    );
-
-    if (enemiesKilled >= 3) {
-        verifyButton.style.backgroundColor = "#4285f4";
-        verifyButton.style.color = "white";
-        verifyButton.style.cursor = "pointer";
-    } else {
-        verifyButton.style.backgroundColor = "#f0f0f0";
-        verifyButton.style.color = "#888";
-        verifyButton.style.cursor = "default";
-    }
+    counter.textContent = enemiesKilled + " / 3";
 }
 
 // prevent losing focus when it's tapped
@@ -78,23 +65,38 @@ function showSuccess() {
     // Pause the game
     Module.pauseMainLoop();
     // Hide the captcha container completely
+    if (window.parent === window) {
+        play.textContent = "Пройдено";
+        play.disabled = true;
+        captchaContainer.inert = true;
+        return;
+    }
     captchaContainer.style.display = "none";
 
     // Notify the parent React app (see components/DoomCaptcha.tsx) that the
     // captcha was solved, so it can proceed with the skin upload.
-    window.parent.postMessage({ type: "doom-captcha-solved" }, "*");
+    window.parent.postMessage({ type: "doom-captcha-solved" }, window.location.origin);
 
 }
 
 captchaContainer.addEventListener("focus", () => {
     va("event", { name: "game_resume" });
-    Module.resumeMainLoop();
+    play.textContent = "Пауза";
+    if (!previewFrames) Module.resumeMainLoop();
 });
 
 captchaContainer.addEventListener("blur", () => {
-    va("event", { name: "game_pause" });
-    Module.pauseMainLoop();
+    if (enemiesKilled >= 3) return;
+    play.textContent = "Продолжить";
+    if (!previewFrames) Module.pauseMainLoop();
 });
+
+play.addEventListener("mousedown", e => e.preventDefault());
+play.addEventListener("click", () => {
+    if (captchaContainer.matches(":focus")) captchaContainer.blur();
+    else ensureGameFocused();
+});
+canvas.addEventListener("click", ensureGameFocused);
 
 // Mobile controls handling
 const mobileControls = {
@@ -211,7 +213,12 @@ var Module = {
             };
         },
     ],
-    postRun: [],
+    // Let the level render before pausing for the first click.
+    postMainLoop() {
+        if (previewFrames === 0 || --previewFrames > 0) return;
+        play.disabled = refreshButton.disabled = false;
+        if (!captchaContainer.matches(":focus")) Module.pauseMainLoop();
+    },
     onPlayerBorn: function () {
         document
             .querySelector(".status-message.death")
@@ -229,31 +236,6 @@ var Module = {
         enemiesKilled++;
         va("event", { name: "enemy_killed", data: { kills: enemiesKilled } });
         updateVerifyButton();
-
-        // Get the icon path
-        const iconPath = verifyButton.querySelector(
-            ".captcha-verify-icon",
-        );
-
-        // Reset animations
-        verifyButton.style.animation = "none";
-        iconPath.style.animation = "none";
-        verifyButton.offsetHeight; // Trigger reflow
-
-        // Set end colors based on kill count
-        const isComplete = enemiesKilled >= 3;
-        verifyButton.style.setProperty(
-            "--end-color",
-            isComplete ? "#4285f4" : "#f0f0f0",
-        );
-        iconPath.style.setProperty(
-            "--end-icon-color",
-            isComplete ? "white" : "#888888",
-        );
-
-        // Trigger animations
-        verifyButton.style.animation = "killFlash 0.8s ease forwards";
-        iconPath.style.animation = "iconFlash 0.5s ease forwards";
 
         // Show success message when 3 enemies are killed
         if (enemiesKilled === 3) {

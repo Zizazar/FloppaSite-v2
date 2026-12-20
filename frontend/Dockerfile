@@ -6,6 +6,13 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
+# ---- dev: исходники синхронизирует Docker Compose Watch ----
+FROM deps AS dev
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY . .
+EXPOSE 3000
+CMD ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]
+
 # ---- builder: сборка Next в standalone ----
 FROM node:20-alpine AS builder
 WORKDIR /app
@@ -13,7 +20,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 # NEXT_PUBLIC_* и назначение rewrite вшиваются на этапе build,
-# поэтому адреса приходят build-аргументами (см. docker-compose роли website).
+# поэтому адреса приходят build-аргументами.
 ARG NEXT_PUBLIC_API_URL=""
 ARG INTERNAL_API_URL="http://localhost:8000"
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
